@@ -19,6 +19,6 @@ try{
   const r=await fetch('http://127.0.0.1:'+port+path);assert.equal(r.status,200,path);assert.equal(r.headers.get('x-robots-tag'),'noindex, nofollow');assert.match(await r.text(),/id="main-content"|id="app"/);
  }
  let res=await fetch('http://127.0.0.1:'+port+'/assets/studio.mp4',{headers:{Range:'bytes=0-63'}});assert.equal(res.status,206);assert.equal((await res.arrayBuffer()).byteLength,64);
- for(const route of ['/styles.css','/app.mjs','/data.mjs','/assets/patreon-wordmark.png','/assets/patreon-symbol.png','/assets/red.webp']){let r=await fetch('http://127.0.0.1:'+port+route);assert.equal(r.status,200,route);}
+ for(const route of ['/styles.css','/site.js','/assets/patreon-wordmark.png','/assets/patreon-symbol.png','/assets/red.webp']){let r=await fetch('http://127.0.0.1:'+port+route);assert.equal(r.status,200,route);}
 }finally{server.kill();}
 console.log(targets.size+' routes passed HTTP checks; menu targets, local artwork, noindex, no credential forms, and MP4 byte-range playback checked.');

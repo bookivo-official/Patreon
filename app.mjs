@@ -1,6 +1,38 @@
 import {creators,pages,menus,company,extras,faqs,slug} from './data.mjs';
 const $=(s,p=document)=>p.querySelector(s), $$=(s,p=document)=>[...p.querySelectorAll(s)];
-const state={path:location.pathname.replace(/\/+$/,'')||'/',query:new URLSearchParams(location.search),slide:0,filter:'',area:'Creator topics'};
+// Resolve everything from the deployed project folder, not the account's domain root.
+const bootstrap = document.currentScript || $('script[data-site-bootstrap]');
+const siteRoot = new URL('.', bootstrap.src);
+const pathMode = bootstrap.dataset.routing === 'path' && location.protocol !== 'file:';
+const here = new URL(location.href);
+const params = new URLSearchParams(here.search);
+const fromPath = here.pathname.startsWith(siteRoot.pathname) ? here.pathname.slice(siteRoot.pathname.length) : '';
+const normalized = value => '/' + String(value || '').replace(/^\/+|\/+$/g, '').replace(/(?:^|\/)index\.html$/i, '').replace(/\/$/, '');
+const state={path:normalized(pathMode?fromPath:params.get('_page')),query:params,slide:0,filter:'',area:'Creator topics'};
+params.delete('_page');
+const publicPreview = location.hostname.endsWith('.github.io');
+function routeURL(route){
+  const target = new URL(route, 'https://route.invalid/');
+  const u = new URL(pathMode?target.pathname.slice(1):'./',siteRoot);
+  if(!pathMode && location.protocol==='file:')u.pathname += 'index.html';
+  if(pathMode && u.pathname!=='/' && !u.pathname.endsWith('/'))u.pathname += '/';
+  if(!pathMode && target.pathname!=='/')u.searchParams.set('_page',target.pathname);
+  for(const [k,v] of target.searchParams)u.searchParams.append(k,v);
+  u.hash=target.hash;
+  return u.href;
+}
+function rebaseMarkup(markup){
+  return markup.replace(/\b(href|action|src|poster|data-src)="(\/(?!\/)[^"]*)"/g,
+    (_,attribute,original)=>{
+      const path=original.replace(/&amp;/g,'&');
+      const url=/^(?:src|poster|data-src)$/.test(attribute)?new URL(path.slice(1),siteRoot).href:routeURL(path);
+      return attribute+'="'+esc(url)+'"';
+    });
+}
+function setMarkup(node,markup){node.innerHTML=rebaseMarkup(markup);}
+function replaceRoute(route){
+  try{history.replaceState(null,'',routeURL(route));}catch{} // Local-file browsers can restrict history writes.
+}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lines=s=>esc(s).split('\n').map(x=>'<span>'+x+'</span>').join('');
 const link=(t,h,cl='')=>'<a class="'+cl+'" href="'+h+'">'+esc(t)+'</a>';
@@ -75,8 +107,8 @@ function demo(kind){
 }
 function show(){
  let p=state.path;
- if(p==='/search'){let q=state.query.get('q')||'';history.replaceState(null,'','/explore/search?query='+encodeURIComponent(q));p=state.path='/explore/search';state.query=new URLSearchParams(location.search);}
- let alias=creators.find(c=>p==='/'+c[0]||p.toLowerCase()==='/'+c[0]);if(alias){p=state.path='/cw/'+alias[0];history.replaceState(null,'',p);}
+ if(p==='/search'){let q=state.query.get('q')||'';replaceRoute('/explore/search?query='+encodeURIComponent(q));p=state.path='/explore/search';state.query=new URLSearchParams({query:q});}
+ let alias=creators.find(c=>p==='/'+c[0]||p.toLowerCase()==='/'+c[0]);if(alias){p=state.path='/cw/'+alias[0];replaceRoute(p);}
  let special=/^\/(create|login|forgot-password|demo\/join)$/.test(p),exp=p==='/explore'||p==='/explore/search',pro=p.startsWith('/cw/'),marketing=!special&&!exp&&!pro;
  let doc,title;
  if(special){doc=demo(p);title='Account preview';}
@@ -89,7 +121,7 @@ function show(){
  else{doc='<section class="wrap extras"><h1>Page not found</h1>'+link('Go home','/','pill dark')+'</section>';title='Page not found';}
  document.title=title+' — Patreon Reference Prototype';
  document.body.classList.toggle('has-hero',p==='/'||Boolean(pages[p]));
- $('#app').innerHTML=(marketing?header():'')+'<main id="main-content" tabindex="-1">'+doc+'</main>'+(marketing?footer()+prefDialog():'');
+ setMarkup($('#app'),(marketing?header():'')+'<main id="main-content" tabindex="-1">'+doc+'</main>'+(marketing?footer()+prefDialog():'')+(publicPreview?'<div class="public-preview-note">Reference demo · Not the live Patreon site</div>':''));
 }
 show();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'), small=matchMedia('(max-width: 768px)');
@@ -114,7 +146,7 @@ const headerEl=$('.site-header'), mega=$('#desktop-menu'), mnav=$('#mobile-nav')
 let currentMenu='',menuCloseTimer,activeDialogTrigger=null;
 function openMenu(k){
  if(!mega||small.matches)return;clearTimeout(menuCloseTimer);
- if(currentMenu!==k){mega.innerHTML='<div class="mega-inner">'+navContents(k)+'</div>';currentMenu=k;}
+ if(currentMenu!==k){setMarkup(mega,'<div class="mega-inner">'+navContents(k)+'</div>');currentMenu=k;}
  mega.hidden=false;headerEl.classList.add('menu-open');
  $$('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.menu===k)));
 }
@@ -145,11 +177,11 @@ function searchOpen(){if(!sRoot)return;sRoot.classList.add('search-active');sClo
 function searchClose(refocus=false){if(!sRoot)return;sRoot.classList.remove('search-active');sSuggestions.hidden=true;sClose.hidden=true;sInput.value='';if(refocus)sInput.blur();}
 function searchRender(){
  let q=sInput.value.trim();let m=matches(q).slice(0,5);sSuggestions.hidden=!q||!m.length;
- sSuggestions.innerHTML=q&&m.length?m.map(suggest).join('')+link('See all results','/explore/search?query='+encodeURIComponent(q),'all-results'):'';
+ setMarkup(sSuggestions,q&&m.length?m.map(suggest).join('')+link('See all results','/explore/search?query='+encodeURIComponent(q),'all-results'):'');
 }
 if(sInput){
  sInput.addEventListener('focus',searchOpen);sInput.addEventListener('input',searchRender);
- sForm.addEventListener('submit',e=>{if(!sInput.value.trim())e.preventDefault();});
+ sForm.addEventListener('submit',e=>{e.preventDefault();const term=sInput.value.trim();if(term)location.assign(routeURL('/explore/search?query='+encodeURIComponent(term)));});
  sInput.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sSuggestions.hidden){e.preventDefault();$('a',sSuggestions)?.focus();}});
 }
 const prefs={language:['Choose your language','English (US)','English (UK)','Hindi','Spanish'],region:['Choose your region','United States','India','United Kingdom'],currency:['Choose your currency','USD','INR','GBP','EUR']};
@@ -183,7 +215,7 @@ document.addEventListener('click',e=>{
   try{localStorage.setItem('preview-'+k,val);}catch{}const trigger=$('[data-pref="'+k+'"]');if(trigger)trigger.textContent=val;d.close();
  }
  if(b.matches('[data-sample-step]'))$('.creator-track')?.scrollBy({left:330*Number(b.dataset.sampleStep),behavior:reduced()?'instant':'smooth'});
- if(b.matches('[data-category]')){state.filter=b.dataset.category;$$('[data-category]').forEach(x=>{x.classList.toggle('dark',x===b);x.classList.toggle('border',x!==b);x.setAttribute('aria-pressed',String(x===b));});$('.results').innerHTML=resultCards(matches('',state.filter));}
+ if(b.matches('[data-category]')){state.filter=b.dataset.category;$$('[data-category]').forEach(x=>{x.classList.toggle('dark',x===b);x.classList.toggle('border',x!==b);x.setAttribute('aria-pressed',String(x===b));});setMarkup($('.results'),resultCards(matches('',state.filter)));}
  if(b.matches('[data-help-tab]')){state.area=b.dataset.helpTab;$$('[data-help-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));let inp=$('[data-help-search]');inp.value='';$('.help-results').innerHTML=topicList(topicData[state.area]);}
  if(b.matches('[data-price-tab]')){
   const a=[['Earn from your work','Offer recurring memberships and sell digital work directly to your audience.'],['Create your own space','Use a dedicated page and collections to organize what fans see.'],['Build a thriving community','Bring updates, comments and conversations together.'],['Grow your business','Make it easier for new supporters to discover more of your work.'],['Manage your podcast','Organize audio, episodes, and fan-only updates.']];
@@ -191,9 +223,10 @@ document.addEventListener('click',e=>{
  }
  if(b.matches('[data-profile-modal]')){
   const d=$('.profile-dialog'),what=b.dataset.profileModal;let body=$('[data-profile-content]',d);$('h2',d).textContent=what==='preview'?'Locked preview':what==='about'?'About this creator':'Member options';
-  body.innerHTML=what==='options'?'<div class="option-list">'+link('Public creator profile',state.path.split('/').slice(0,3).join('/'))+link('Preview free membership','/demo/join')+link('View membership tiers',state.path.split('/').slice(0,3).join('/')+'/membership')+'</div>':what==='about'?'<p>'+esc($('.bio')?.textContent)+'</p><p>This creator bio is sample content.</p>':'<p>Only the sample thumbnail is available in this private prototype.</p>'+link('Preview joining','/demo/join','pill dark');openDialog(d,b);
+  setMarkup(body,what==='options'?'<div class="option-list">'+link('Public creator profile',state.path.split('/').slice(0,3).join('/'))+link('Preview free membership','/demo/join')+link('View membership tiers',state.path.split('/').slice(0,3).join('/')+'/membership')+'</div>':what==='about'?'<p>'+esc($('.bio')?.textContent)+'</p><p>This creator bio is sample content.</p>':'<p>Only the sample thumbnail is available in this private prototype.</p>'+link('Preview joining','/demo/join','pill dark'));openDialog(d,b);
  }
  if(b.matches('[data-demo-action]')){let r=$('.demo-result');r.hidden=false;r.textContent=state.path==='/demo/join'?'Preview complete. No account was changed and no payment occurred.':'Sample session complete. No account was created or signed in.';b.disabled=true;}
 });
+$('.explore-form')?.addEventListener('submit',e=>{e.preventDefault();const term=$('input',e.currentTarget).value.trim();location.assign(routeURL('/explore/search?query='+encodeURIComponent(term)));});
 $('[data-help-search]')?.addEventListener('input',e=>{let q=e.target.value.trim().toLowerCase();let list=q?Object.values(topicData).flat().filter(t=>t.toLowerCase().includes(q)):topicData[state.area];$('.help-results').innerHTML=topicList([...new Set(list)]);});
 if(location.hash){let e=document.getElementById(location.hash.slice(1));if(e)requestAnimationFrame(()=>e.scrollIntoView());}

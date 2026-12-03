@@ -26,3 +26,5 @@ dialog{border:0;border-radius:20px;padding:30px;width:min(460px,calc(100% - 32px
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .hero-note svg{display:inline-block;vertical-align:-2px}
 @media(max-width:768px){.slide:first-child .cover-video{object-position:37% center}}
+.startup-status{margin:3rem auto;padding:1rem;max-width:40rem}
+.public-preview-note{position:fixed;right:12px;bottom:12px;z-index:20;padding:6px 10px;background:#111e;color:white;border-radius:20px;font-size:11px;line-height:1.2;pointer-events:none}

@@ -45,3 +45,7 @@ This is a close functional and visual recreation of the main public front end, n
 ## Checks
 
 Run `npm test` after `npm run build`. The automated suite checks 87 generated HTTP routes, menu destinations, asset reachability, noindex headers, and MP4 byte ranges. Chrome checks covered desktop hero playback, next slide, the four desktop menus (Arrow Down and Escape/focus return), search suggestions, matching and no-results states, Posts results and Back/Forward, Chrome frames at 320 and 390 CSS px, mobile menu and search, the currency dialog and its focus return, pricing tab switching, and the no-payment membership preview. Phone-width checks use Chrome frames, not physical iOS/Android devices.
+
+## Static preview and repository subfolders
+
+The checked-in index.html runs with site.js and styles.css next to it. It can be opened directly after extracting the project, or served under a folder such as /Patreon/. It uses query-based links in this mode so the host does not need rewrite rules. Running npm run build still creates the direct routes under dist/ for the local server. After editing data.mjs or app.mjs, run npm run bundle to refresh the checked-in site.js used for static preview. This does not change the repository's visibility or publishing settings.
