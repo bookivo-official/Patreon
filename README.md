@@ -49,3 +49,5 @@ Run `npm test` after `npm run build`. The automated suite checks 87 generated HT
 ## Static preview and repository subfolders
 
 The checked-in index.html runs with site.js and styles.css next to it. It can be opened directly after extracting the project, or served under a folder such as /Patreon/. It uses query-based links in this mode so the host does not need rewrite rules. Running npm run build still creates the direct routes under dist/ for the local server. After editing data.mjs or app.mjs, run npm run bundle to refresh the checked-in site.js used for static preview. This does not change the repository's visibility or publishing settings.
+
+Homepage refinement: editorial section spacing, translucent navigation with the scrolled symbol, line-by-line hero transitions, scroll-linked creator collage and floating example cards, and animated community and earnings mockups. Inter is used as a locally hosted display-font substitute; the reference uses Oracle. The additional recording-studio image is ChatGPT-generated and does not depict or quote a real creator.

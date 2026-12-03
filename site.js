@@ -140,9 +140,10 @@ function replaceRoute(route){
   try{history.replaceState(null,'',routeURL(route));}catch{} // Local-file browsers can restrict history writes.
 }
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const lines=s=>esc(s).split('\n').map(x=>'<span>'+x+'</span>').join('');
+const lines=s=>esc(s).split('\n').map((x,i)=>'<span class="hero-line" style="--line:'+i+'"><i>'+x+'</i></span>').join('');
 const link=(t,h,cl='')=>'<a class="'+cl+'" href="'+h+'">'+esc(t)+'</a>';
 const mark=(cls='')=>'<img class="wordmark '+cls+'" src="/assets/patreon-wordmark.png" alt="Patreon">';
+const brandSymbol=()=>'<img class="brand-symbol" src="/assets/patreon-symbol.png" alt="" width="27" height="30">';
 const icon=(name,size=20)=>{
  const paths={pause:'<path d="M9 5v14m6-14v14"/>',play:'<path d="m8 5 12 7-12 7Z"/>',search:'<circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 5 5"/>',right:'<path d="m9 4 8 8-8 8"/>',left:'<path d="m15 4-8 8 8 8"/>',down:'<path d="M12 3v17m-9-8 9 9 9-9"/>',x:'<path d="m5 5 14 14M19 5 5 19"/>',menu:'<path d="M3 7h18M3 12h18M3 17h18"/>',lock:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',arrow:'<path d="M3 12h17m-7-7 7 7-7 7"/>'};
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
@@ -152,20 +153,51 @@ function navContents(key,foot=false){
  return menus[key].map(([label,path,children])=>'<div class="nav-col">'+link(label+(foot?'':' →'),path,'nav-title')+(foot?'':'<div class="nav-sub">'+children.map(x=>Array.isArray(x)?link(...x):link(x,path+'#'+slug(x))).join('')+(key==='Creators'?link('Other '+label.toLowerCase()+' on Patreon',path+'#creator-examples'):'')+'</div>')+'</div>').join('');
 }
 function header(){
- return '<header class="site-header"><div class="nav-row"><button class="mobile-trigger icon-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">'+icon('menu')+'</button><nav class="nav-main" aria-label="Main navigation">'+Object.keys(menus).map(k=>'<button data-menu="'+k+'" aria-expanded="false" aria-controls="desktop-menu">'+k+'</button>').join('')+link('Updates','/collection/700928?view=condensed','pill outline')+'</nav><a class="brand" href="/" aria-label="Patreon home">'+mark()+'</a><div class="nav-actions">'+searchBox()+link('Log in','/login','pill outline login')+link('Get Started','/create','pill solid')+'</div></div><div id="desktop-menu" class="mega" hidden></div><nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><div class="mobile-caption">Explore Patreon</div>'+Object.keys(menus).map(k=>'<details><summary>'+k+'<span>+</span></summary><div>'+navContents(k)+'</div></details>').join('')+link('Updates','/collection/700928?view=condensed','mobile-link')+link('Log in','/login','mobile-link')+link('Get Started','/create','pill dark')+'</nav></header>';
+ return '<header class="site-header"><div class="nav-row"><button class="mobile-trigger icon-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">'+icon('menu')+'</button><nav class="nav-main" aria-label="Main navigation">'+Object.keys(menus).map(k=>'<button data-menu="'+k+'" aria-expanded="false" aria-controls="desktop-menu">'+k+'</button>').join('')+link('Updates','/collection/700928?view=condensed','pill outline')+'</nav><a class="brand" href="/" aria-label="Patreon home">'+mark()+brandSymbol()+'</a><div class="nav-actions">'+searchBox()+link('Log in','/login','pill outline login')+link('Get Started','/create','pill solid')+'</div></div><div id="desktop-menu" class="mega" hidden></div><nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><div class="mobile-caption">Explore Patreon</div>'+Object.keys(menus).map(k=>'<details><summary>'+k+'<span>+</span></summary><div>'+navContents(k)+'</div></details>').join('')+link('Updates','/collection/700928?view=condensed','mobile-link')+link('Log in','/login','mobile-link')+link('Get Started','/create','pill dark')+'</nav></header>';
 }
 const video=(k,extra='')=>'<video class="cover-video '+extra+'" muted playsinline loop preload="none" disablepictureinpicture poster="/assets/'+k+'.webp" data-src="/assets/'+k+'.mp4" aria-hidden="true"></video>';
 const screen=(k,alt='',cls='')=>'<img loading="lazy" class="'+cls+'" src="/assets/'+k+'.webp" alt="'+esc(alt)+'">';
 const makeCTA=()=>'<section class="closing"><div class="closing-bg">'+video('red')+'</div><div class="cta-card"><img src="/assets/patreon-symbol.png" width="34" height="36" alt=""><h2>Your world to create</h2>'+link('Get started','/create','pill dark')+'<p>Already have an account? '+link('Log in','/login')+'</p><div class="app-badges">'+link('Google Play','/mobile','store')+link('App Store','/mobile','store')+'</div></div></section>';
 const footer=()=>'<footer class="site-footer"><div class="footer-grid">'+Object.keys(menus).map(k=>'<section><h2>'+k+'</h2>'+navContents(k,true)+'</section>').join('')+'<section><h2>Company</h2>'+company.map(x=>link(...x)).join('')+'</section></div><div class="app-badges">'+link('Google Play','/mobile','store')+link('App Store','/mobile','store')+'</div><div class="footer-base"><div class="settings"><button data-pref="language">◉ English (US)</button><button data-pref="region">⚑ United States</button><button data-pref="currency">＄ USD</button></div><div class="social">'+[['X','https://x.com/patreon'],['Instagram','https://www.instagram.com/patreon/'],['YouTube','https://www.youtube.com/c/Patreon'],['LinkedIn','https://www.linkedin.com/company/patreon']].map(x=>link(...x)).join('')+'</div><small>Patreon reference prototype · Not the live service</small></div></footer>';
 const prefDialog=()=>'<dialog id="prefs"><button class="circle dialog-x" aria-label="Close dialog" data-dialog-close>'+icon('x')+'</button><h2></h2><label for="preflist"></label><select id="preflist"></select><div class="dialog-actions"><button class="pill dark" data-save>Save &amp; Update</button><button class="pill border" data-dialog-close>Cancel</button></div></dialog>';
-const slides=[['Where podcasts\ngrow','red','Discover a new home for your podcast','/creators/podcasts'],['Your wildest\ncreative reality','dreamy','Make space for the work you want to make','/product/create'],['Your newsletter\nYour rules','portraits','Write directly to the people who want to hear from you','/product/newsletter'],['From you\nto your crew','studio','Make your art part of a community','/creators/visualartists']];
+const slides=[
+ ['Where podcasts\ngrow','red','The stories that stay with you','/creators/podcasts','podcast'],
+ ['Your wildest\ncreative reality','dreamy','Make space for the work you want to make','/product/create','dream'],
+ ['Your\nnewsletter\nYour rules','portraits','Find a direct line to your readers','/product/newsletter','newsletter'],
+ ['From you\nto your crew','studio','Make your art part of a community','/creators/visualartists','studio']
+];
 function hero(rows=slides){
- return '<section class="hero" aria-roledescription="carousel" aria-label="Featured creator stories">'+rows.map(([title,clip,caption,path],i)=>'<div class="slide '+(!i?'active':'')+'" data-slide="'+i+'" aria-hidden="'+Boolean(i)+'">'+video(clip)+'<div class="scrim"></div><h1>'+lines(title)+'</h1>'+'<a class="hero-note" href="'+path+'">'+esc(caption)+' '+icon('arrow',13)+'</a>'+'</div>').join('')+(rows.length>1?'<button class="hero-prev" data-slide-step="-1" aria-label="Previous story">'+icon('left',39)+'</button><button class="hero-next" data-slide-step="1" aria-label="Next story">'+icon('right',39)+'</button><button class="motion-switch" type="button" aria-label="Pause hero motion"></button>':'')+'<button class="hero-down" data-scroll aria-label="Scroll down to next section">'+icon('down',50)+'</button></section>';
+ const homepage=rows===slides;
+ return '<section class="hero '+(homepage?'home-hero':'')+'" aria-roledescription="carousel" aria-label="Featured creator stories">'+rows.map(([title,clip,caption,path,flavor],i)=>'<div class="slide '+(!i?'active':'')+'" data-slide="'+i+'" data-look="'+(flavor||'feature')+'" aria-hidden="'+Boolean(i)+'">'+video(clip)+'<div class="scrim"></div><h1>'+lines(title)+'</h1><a class="hero-note" href="'+path+'">'+(homepage?screen(clip,'','hero-note-avatar'):'')+'<span>'+esc(caption)+' '+icon('arrow',13)+'</span></a></div>').join('')+(rows.length>1?'<button class="hero-prev" data-slide-step="-1" aria-label="Previous story">'+icon('left',39)+'</button><button class="hero-next" data-slide-step="1" aria-label="Next story">'+icon('right',39)+'</button><button class="motion-switch" type="button" aria-label="Pause hero motion"></button>':'')+'<button class="hero-down" data-scroll aria-label="Scroll down to next section">'+icon('down',50)+'</button></section>';
 }
 const imgLink=(c,cl='')=>'<a href="/cw/'+c[0]+'" class="portrait '+cl+'">'+screen(c[3],'')+'<span>'+esc(c[1])+' →</span></a>';
+const gallery = [creators[5],creators[6],creators[0],creators[1],creators[2],creators[3],creators[4]];
+const galleryCards = gallery.map((c,i)=>imgLink(c,'float-'+i)).join('');
+const galleryClones = gallery.map((c,i)=>'<div class="portrait float-'+i+'">'+screen(c[3],'')+'<span>'+esc(c[1])+' →</span></div>').join('');
+const featureSamples = [
+ ['studio-editorial','VIDEO','Studio process: how a sketch becomes a finished piece','Creator studio · 3 days ago','An editorial preview of the materials and decisions behind a new piece.'],
+ ['dreamy','AUDIO','The stories that stay with you','Podcast preview · 2 days ago','A short preview from a sample audio series.'],
+ ['red','COLLECTION','Notes from an independent creative practice','Creator notes · 5 days ago','A place to collect updates, drafts, and bonus work.'],
+ ['portraits','DIGITAL SHOP','Inside a small creative studio','Sample download','An example product card for independent work.']
+];
+function mediaCard([clip,tag,title,meta,ex],i){
+ return '<article class="media-float media-float-'+i+'" data-depth="'+[-.52,.42,-.65,.62][i]+'"><div class="media-photo">'+screen(clip,'')+'<span class="media-tag">'+tag+'</span>'+(i<2?'<span class="media-play">▶</span>':'')+'</div><div class="media-copy"><h3>'+esc(title)+'</h3><small>'+esc(meta)+'</small><p>'+esc(ex)+'</p></div></article>';
+}
+const chatRows = [
+ ['studio','Studio chat','so glad everyone is here','Alex · 3m'],
+ ['red','After the episode','has anyone seen the latest one?','Avery · 3h'],
+ ['portraits','Book recommendations','can you share your favorites?','Jamie · 5h'],
+ ['dreamy','Creative lab','what are you all working on?','Sam · 8h']
+];
+const phone = '<figure class="community-phone" data-depth=".36" aria-label="Illustration of an example creator chat"><div class="phone-head"><strong>Community</strong><span aria-hidden="true">▣　+</span></div><div class="phone-threads">'+chatRows.map(([asset,name,preview,meta],i)=>'<div class="phone-row" style="--row:'+i+'">'+screen(asset,'')+'<div><b>'+name+'</b><span>'+preview+'</span><small>'+meta+'</small></div>'+(i===0?'<i>1</i>':'')+'</div>').join('')+'</div><div class="phone-bottom" aria-hidden="true"><span>⌂</span><span>◆</span><span>▶</span><span>◉</span><span>●</span></div></figure>';
+const chart = '<figure class="insights-phone" data-depth=".2" aria-label="Illustration of an earnings chart with sample data"><div class="insight-head"><span aria-hidden="true">☰</span><strong>Insights</strong></div><div class="insight-tabs"><span>Membership</span><span>Shop</span><span>Earnings</span><span>Posts</span></div><div class="insight-filter">Past year</div><div class="insight-filter">All earnings</div><p>Illustrative earnings</p><b>$16,414.27</b><svg viewBox="0 0 260 130" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="plotFill" x2="0" y2="1"><stop stop-color="#d9b855" stop-opacity=".42"/><stop offset="1" stop-color="#d9b855" stop-opacity="0"/></linearGradient></defs><path class="plot-fill" d="M0 100L46 67L94 72L135 79L188 64L212 47L260 39V130H0Z" fill="url(#plotFill)"/><path class="plot-line" pathLength="1" fill="none" stroke="#e7cc74" stroke-width="1.5" d="M0 100L46 67L94 72L135 79L188 64L212 47L260 39"/></svg><figcaption>Sample data · Not a real balance</figcaption></figure>';
 function home(){
- return hero()+'<section id="next-section" class="fandom"><h2>Creativity<br>powered <span>by fandom</span></h2><div class="fandom-grid">'+creators.slice(0,7).map(c=>imgLink(c)).join('')+'</div><p>Build community with your biggest fans, share the work they came for, and turn a creative practice into a lasting business.</p></section><section class="quote"><div>'+video('studio')+'</div><blockquote>A direct relationship with the people who believe in your work changes what you can make.<cite>Reference prototype · Creator spotlight</cite></blockquote></section><section class="feature-wall"><h2>Complete creative control</h2><div class="mosaic">'+['studio-editorial','portraits','red','dreamy'].map(k=>screen(k,'')).join('')+'</div><p>Give videos, podcasts, writing, art and music their own home. Share unfinished experiments or your most polished work.</p>'+link('Create on your terms','/product/create','pill dark')+'</section><section class="community"><h2>Creators. Fans.<br>Nothing in<br>between.</h2><div class="bubble-stack"><span>That last video was so good.</span><span>What should I make next?</span><span>Can’t wait to see the behind the scenes.</span></div><div class="section-copy"><p>Make a direct connection with the people who care about your work, through posts, comments, chats, and conversations.</p>'+link('Build real community','/product/online-community','pill dark')+'</div></section><section class="business"><h2>Turning passions<br>into businesses</h2><div class="business-grid"><div class="sample-card"><span>Membership overview · Sample</span><b>Your community</b><div class="bar-chart">'+[23,35,26,46,40,65,61,75,69,88,83,94].map(n=>'<i style="--bar:'+n+'%"></i>').join('')+'</div><small>Illustrative demo data</small></div><div><h3>More ways to earn</h3><p>Offer a membership or give individual work its own shop listing.</p>'+link('Set up shop','/product/digital-products','pill dark')+'<h3>Unlock growth</h3><p>Learn what supporters come back for and see where new fans find you.</p></div></div></section>'+makeCTA();
+ return hero()+
+ '<section id="next-section" class="fandom editorial-scene"><h2><span>Creativity<br>powered</span><span>by<br>fandom</span></h2><div class="fandom-viewport"><div class="fandom-belt"><div class="fandom-grid">'+galleryCards+'</div><div class="fandom-grid gallery-clones" aria-hidden="true" inert>'+galleryClones+'</div></div></div><p>Build community with your biggest fans, share work they come back for, and turn creative work into a lasting business.</p></section>'+
+ '<section class="quote editorial-scene"><div class="quote-media" data-depth=".19">'+screen('studio-quote','Illustration of a musician recording in a studio')+'</div><blockquote>A direct relationship with the people who believe in your work changes what you can make.<cite>Creator spotlight illustration</cite></blockquote></section>'+
+ '<section class="feature-wall editorial-scene"><h2>Complete<br>creative<br>control</h2><div class="feature-orbit">'+featureSamples.map(mediaCard).join('')+'</div><div class="feature-copy"><p>Give videos, podcasts, writing, art and music their own home. Share new experiments or your most polished work with the people who want to see it.</p>'+link('Create on your terms','/product/create','pill dark')+'</div></section>'+
+ '<section class="community editorial-scene"><h2>Creators. Fans.<br>Nothing in<br>between.</h2>'+phone+'<div class="section-copy"><p>Connect directly with your fans, with no ads in the way.</p><p>Share work, chat in real time, and bring the conversation together with comments, messages and email.</p>'+link('Build real community','/product/online-community','pill dark')+'</div></section>'+
+ '<section class="business editorial-scene"><h2><span>Turning passions into</span><span>businesses</span></h2><div class="business-grid">'+chart+'<div class="earn-copy"><h3>More ways to earn</h3><p>Offer a membership for recurring support, or give individual work its own shop listing.</p>'+link('Set up shop','/product/digital-products','pill dark')+'</div><div class="growth-copy"><h3>Unlock growth</h3><p>Learn what supporters come back for, where they discover you, and which offers they find most useful.</p></div></div></section>'+makeCTA();
 }
 const articleGrid=(rows)=>'<div class="article-grid">'+rows.map(([title,desc])=>'<article id="'+slug(title)+'"><h2>'+esc(title)+'</h2><p>'+esc(desc)+'</p></article>').join('')+'</div>';
 const suggest=(c)=>'<a href="/cw/'+c[0]+'"><span>'+screen(c[3],'')+'</span><div><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></div></a>';
@@ -226,6 +258,7 @@ function show(){
  else if(extras[p]){doc=extra(extras[p]);title=extras[p][0];}
  else{doc='<section class="wrap extras"><h1>Page not found</h1>'+link('Go home','/','pill dark')+'</section>';title='Page not found';}
  document.title=title+' — Patreon Reference Prototype';
+ document.body.classList.toggle('is-home',p==='/');
  document.body.classList.toggle('has-hero',p==='/'||Boolean(pages[p]));
  setMarkup($('#app'),(marketing?header():'')+'<main id="main-content" tabindex="-1">'+doc+'</main>'+(marketing?footer()+prefDialog():'')+(publicPreview?'<div class="public-preview-note">Reference demo · Not the live Patreon site</div>':''));
 }
@@ -239,11 +272,13 @@ let slideEls=$$('.slide'),slideIndex=0,paused=reduced(),timer,heroVisible=true;
 const motionBtn=$('.motion-switch');
 function selectSlide(i){
  if(!slideEls.length)return;slideIndex=(i+slideEls.length)%slideEls.length;
- slideEls.forEach((s,j)=>{let active=slideIndex===j;s.classList.toggle('active',active);s.setAttribute('aria-hidden',String(!active));s.inert=!active;let v=$('video',s);if(active&&heroVisible&&!paused)mountVideo(v);else v?.pause();});
+ slideEls.forEach((s,j)=>{let active=slideIndex===j;let was=s.classList.contains('active');s.classList.toggle('active',active);s.setAttribute('aria-hidden',String(!active));s.inert=!active;let v=$('video',s);if(active&&heroVisible&&!paused)mountVideo(v);else v?.pause();
+  if(active&&(!was||!s.dataset.entered)&&!reduced()){s.dataset.entered='true';$$('.hero-line i',s).forEach((line,k)=>{line.getAnimations().forEach(a=>a.cancel());line.animate([{transform:'translateY(104%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:670,delay:k*75,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'});});}
+ });
 }
 function loop(){clearInterval(timer);if(slideEls.length>1&&!paused&&heroVisible)timer=setInterval(()=>{const hero=$('.hero');if(hero?.matches(':focus-within')||document.hidden)return;selectSlide(slideIndex+1);},6500);}
 if(slideEls.length){
- selectSlide(0);loop();new IntersectionObserver(([e])=>{heroVisible=e.isIntersecting;selectSlide(slideIndex);loop();},{threshold:.14}).observe($('.hero'));
+ selectSlide(0);loop();$('.hero').addEventListener('mouseenter',()=>clearInterval(timer));$('.hero').addEventListener('mouseleave',loop);new IntersectionObserver(([e])=>{heroVisible=e.isIntersecting;selectSlide(slideIndex);loop();},{threshold:.14}).observe($('.hero'));
  let startX=null;const hero=$('.hero');hero.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;},{passive:true});hero.addEventListener('touchend',e=>{if(startX==null||slideEls.length<2)return;let dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>60){selectSlide(slideIndex+(dx<0?1:-1));loop();}startX=null;},{passive:true});
 }
 function updateMotion(){if(!motionBtn)return;motionBtn.innerHTML=icon(paused?'play':'pause',18);motionBtn.setAttribute('aria-label',paused?'Play hero motion':'Pause hero motion');}
@@ -336,5 +371,31 @@ document.addEventListener('click',e=>{
 $('.explore-form')?.addEventListener('submit',e=>{e.preventDefault();const term=$('input',e.currentTarget).value.trim();location.assign(routeURL('/explore/search?query='+encodeURIComponent(term)));});
 $('[data-help-search]')?.addEventListener('input',e=>{let q=e.target.value.trim().toLowerCase();let list=q?Object.values(topicData).flat().filter(t=>t.toLowerCase().includes(q)):topicData[state.area];$('.help-results').innerHTML=topicList([...new Set(list)]);});
 if(location.hash){let e=document.getElementById(location.hash.slice(1));if(e)requestAnimationFrame(()=>e.scrollIntoView());}
+
+// Keep scroll-linked movement limited to visible sections and honor system motion preferences.
+const motionScenes=$$('.editorial-scene');
+if(motionScenes.length){
+ const visibleScenes=new Set();
+ const sceneWatcher=new IntersectionObserver((entries)=>entries.forEach(({target,isIntersecting})=>{
+  if(isIntersecting){visibleScenes.add(target);target.classList.add('scene-in');}
+  else visibleScenes.delete(target);
+  requestFrame();
+ }),{rootMargin:'100px 0px',threshold:[0,.12,.35]});
+ let motionFrame=0;
+ function requestFrame(){if(!motionFrame)motionFrame=requestAnimationFrame(paint);}
+ function paint(){
+  motionFrame=0;
+  for(const el of visibleScenes){
+    if(reduced()||small.matches){el.style.setProperty('--shift','0');continue;}
+    let r=el.getBoundingClientRect(), p=(innerHeight/2-r.y-r.height/2)/(innerHeight/2+r.height/2);
+    el.style.setProperty('--shift',String(Math.min(1,Math.max(-1,p))));
+  }
+ }
+ motionScenes.forEach(el=>sceneWatcher.observe(el));
+ addEventListener('scroll',requestFrame,{passive:true});
+ addEventListener('resize',requestFrame,{passive:true});
+ reduce.addEventListener('change',()=>{motionScenes.forEach(el=>el.style.setProperty('--shift','0'));requestFrame();});
+ if(motionBtn)motionBtn.addEventListener('click',()=>document.body.classList.toggle('motion-paused',paused));
+}
 
 })();
